@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>정서카드 학습 앱</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .progress-container {
+            background: rgba(255,255,255,0.2);
+            border-radius: 25px;
+            padding: 25px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .progress-bar {
+            background: rgba(255,255,255,0.3);
+            height: 22px;
+            border-radius: 11px;
+            overflow: hidden;
+            margin-bottom: 18px;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            height: 100%;
+            border-radius: 11px;
+            transition: width 0.6s ease;
+            width: 0%;
+        }
+
+        .progress-text {
+            color: white;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .card-container {
+            perspective: 1200px;
+            margin-bottom: 30px;
+        }
+
+        .flashcard {
+            width: 420px;
+            height: 320px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.7s;
+            cursor: pointer;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 3px solid rgba(255,255,255,0.2);
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .emotion-emoji {
+            font-size: 5rem;
+            margin-bottom: 25px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .emotion-word {
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.4);
+        }
+
+        .emotion-description {
+            font-size: 1.4rem;
+            color: #fff;
+            text-align: center;
+            line-height: 1.8;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.4);
+            padding: 0 30px;
+        }
+
+        .category-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.25);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            backdrop-filter: blur(5px);
+            font-weight: bold;
+        }
+
+        .difficulty-indicator {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #FFD700;
+            font-size: 1.5rem;
+        }
+
+        .vertical-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            margin-bottom: 25px;
+            align-items: center;
+        }
+
+        .vertical-controls .btn {
+            width: 280px;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-correct {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-wrong {
+            background: linear-gradient(45deg, #f44336, #d32f2f);
+            color: white;
+            box-shadow: 0 4px 15px rgba(244, 67, 54, 0.3);
+        }
+
+        .btn-next {
+            background: linear-gradient(45deg, #607D8B, #455A64);
+            color: white;
+            box-shadow: 0 4px 15px rgba(96, 125, 139, 0.3);
+        }
+
+        .btn-reset {
+            background: linear-gradient(45deg, #ff9800, #f57c00);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 152, 0, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .completion-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 50px;
+            border-radius: 30px;
+            text-align: center;
+            max-width: 450px;
+            width: 90%;
+            color: white;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .modal-content h2 {
+            color: #fff;
+            margin-bottom: 25px;
+            font-size: 2.5rem;
+        }
+
+        .celebration {
+            font-size: 4rem;
+            margin-bottom: 25px;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+
+        .hint {
+            color: #fff;
+            font-size: 1rem;
+            margin-top: 25px;
+            text-align: center;
+            opacity: 0.9;
+            font-style: italic;
+        }
+
+        .learning-tip {
+            background: rgba(255,255,255,0.15);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 25px;
+            color: white;
+            text-align: center;
+            font-size: 1rem;
+            backdrop-filter: blur(10px);
+            max-width: 450px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .word-count {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            margin-left: 10px;
+        }
+
+        .sound-btn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        .sound-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.1);
+        }
+
+        @media (max-width: 768px) {
+            .flashcard {
+                width: 350px;
+                height: 280px;
+            }
+            
+            .emotion-word {
+                font-size: 2.8rem;
+            }
+            
+            .emotion-description {
+                font-size: 1.2rem;
+                padding: 0 20px;
+            }
+            
+            .emotion-emoji {
+                font-size: 4rem;
+                margin-bottom: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2.2rem;
+            }
+            
+            .vertical-controls .btn {
+                width: 250px;
+                padding: 12px 25px;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎭 정서카드 학습</h1>
+        <p>감정을 이해하고 표현하는 능력을 키워보세요</p>
+    </div>
+
+    <div class="progress-container">
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-text" id="progressText">
+            0 / 20 정서카드 학습완료
+            <span class="word-count" id="wordCount">단어 1</span>
+        </div>
+        <div class="stats">
+            <span>✅ 표현가능: <span id="correctCount">0</span></span>
+            <span>❌ 표현어려움: <span id="wrongCount">0</span></span>
+            <span>📊 표현율: <span id="accuracy">0%</span></span>
+        </div>
+    </div>
+
+    <div class="card-container">
+        <div class="flashcard" id="flashcard">
+            <div class="card-face">
+                <div class="difficulty-indicator" id="difficultyIcon">⭐</div>
+                <div class="category-badge" id="categoryBadge">긍정감정</div>
+                <div class="emotion-emoji" id="emotionEmoji">😊</div>
+                <div class="emotion-word" id="emotionWord">기쁨</div>
+                <div class="hint">카드를 클릭해서 자세한 설명을 확인하세요!</div>
+                <button class="sound-btn" id="soundBtn" title="단어 읽어주기">🔊</button>
+            </div>
+            <div class="card-face card-back">
+                <div class="emotion-description" id="emotionDescription">
+                    좋은 일이 생겼을 때 느끼는<br>
+                    즐겁고 행복한 마음의 상태
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="vertical-controls">
+        <button class="btn btn-correct" id="correctBtn">✅ 나의 생각을 표현할 수 있어요</button>
+        <button class="btn btn-wrong" id="wrongBtn">❌ 나의 생각을 표현하기 어려워요</button>
+        <button class="btn btn-next" id="nextBtn">⏭️ 다음 카드</button>
+        <button class="btn btn-reset" id="resetBtn">🔄 처음부터 다시</button>
+    </div>
+
+    <div class="learning-tip">
+        💡 <strong>학습 팁:</strong> 각 감정을 실제로 느껴본 경험을 떠올려보면서 학습하면 더욱 효과적입니다!
+    </div>
+
+    <div class="completion-modal" id="completionModal">
+        <div class="modal-content">
+            <div class="celebration">🎉</div>
+            <h2>축하합니다!</h2>
+            <p style="font-size: 1.1rem; margin-bottom: 20px;">모든 정서카드 학습을 완료했습니다!</p>
+            <p id="finalStats" style="font-size: 1rem;"></p>
+            <div style="margin-top: 25px; font-size: 0.9rem; opacity: 0.9;">
+                <p>이제 다양한 감정을 더 잘 이해하고<br>
+                적절하게 표현할 수 있을 거예요! 😊</p>
+            </div>
+            <button class="btn btn-reset" id="modalResetBtn" style="margin-top: 25px; padding: 12px 30px;">새로 시작하기</button>
+        </div>
+    </div>
+
+    <script>
+        // 중학생 수준의 정서카드 데이터 (20개)
+        const emotionCards = [
+            // 긍정감정
+            {
+                word: "기쁨", 
+                description: "좋은 일이 생겼을 때 느끼는\n즐겁고 행복한 마음의 상태", 
+                emoji: "😊", 
+                category: "긍정감정", 
+                difficulty: 1
+            },
+            {
+                word: "행복", 
+                description: "마음이 흐뭇하고 만족스러우며\n평온한 감정 상태", 
+                emoji: "😄", 
+                category: "긍정감정", 
+                difficulty: 1
+            },
+            {
+                word: "희망", 
+                description: "앞으로 좋은 일이 있을 것이라고\n기대하며 바라는 마음", 
+                emoji: "🌟", 
+                category: "긍정감정", 
+                difficulty: 2
+            },
+            {
+                word: "감사", 
+                description: "남의 도움이나 호의에 대해\n고마워하는 마음", 
+                emoji: "🙏", 
+                category: "긍정감정", 
+                difficulty: 2
+            },
+            {
+                word: "자신감", 
+                description: "자기 능력을 믿고\n당당하게 행동하는 마음", 
+                emoji: "💪", 
+                category: "긍정감정", 
+                difficulty: 2
+            },
+            {
+                word: "용기", 
+                description: "어려운 일이나 위험한 상황에서\n굽히지 않고 맞서는 의지", 
+                emoji: "🦁", 
+                category: "긍정감정", 
+                difficulty: 3
+            },
+            {
+                word: "만족", 
+                description: "원하던 것을 이뤄서\n흡족하고 충분한 기분", 
+                emoji: "😌", 
+                category: "긍정감정", 
+                difficulty: 2
+            },
+            {
+                word: "편안함", 
+                description: "마음이 평온하고\n걱정이나 불안이 없는 상태", 
+                emoji: "😇", 
+                category: "긍정감정", 
+                difficulty: 1
+            },
+
+            // 부정감정
+            {
+                word: "슬픔", 
+                description: "마음이 아프고 서글프며\n눈물이 나는 감정", 
+                emoji: "😢", 
+                category: "부정감정", 
+                difficulty: 1
+            },
+            {
+                word: "화", 
+                description: "불쾌하거나 억울한 일에 대해\n분노하는 감정", 
+                emoji: "😠", 
+                category: "부정감정", 
+                difficulty: 1
+            },
+            {
+                word: "불안", 
+                description: "앞으로 일어날 일이 걱정되어\n마음이 편하지 않은 상태", 
+                emoji: "😰", 
+                category: "부정감정", 
+                difficulty: 2
+            },
+            {
+                word: "두려움", 
+                description: "위험하거나 무서운 것에 대해\n느끼는 공포스러운 감정", 
+                emoji: "😨", 
+                category: "부정감정", 
+                difficulty: 2
+            },
+            {
+                word: "실망", 
+                description: "기대했던 것이 이루어지지 않아\n마음이 상하는 감정", 
+                emoji: "😞", 
+                category: "부정감정", 
+                difficulty: 2
+            },
+            {
+                word: "외로움", 
+                description: "혼자라는 생각에\n쓸쓸하고 적적한 감정", 
+                emoji: "😔", 
+                category: "부정감정", 
+                difficulty: 2
+            },
+
+            // 복합감정
+            {
+                word: "호기심", 
+                description: "새로운 것을 알고 싶어하는\n관심과 흥미로운 마음", 
+                emoji: "🤔", 
+                category: "복합감정", 
+                difficulty: 2
+            },
+            {
+                word: "기대감", 
+                description: "좋은 일이 일어날 것을\n설레며 바라는 마음", 
+                emoji: "🤗", 
+                category: "복합감정", 
+                difficulty: 3
+            },
+            {
+                word: "관심", 
+                description: "어떤 것에 마음을 쏓고\n주의를 기울이는 것", 
+                emoji: "🧐", 
+                category: "복합감정", 
+                difficulty: 2
+            },
+            {
+                word: "안정", 
+                description: "마음이 차분하고\n변함없이 평온한 상태", 
+                emoji: "😊", 
+                category: "복합감정", 
+                difficulty: 2
+            },
+            {
+                word: "감동", 
+                description: "마음 깊이 느껴지는\n깊은 인상이나 느낌", 
+                emoji: "🥺", 
+                category: "복합감정", 
+                difficulty: 3
+            },
+            {
+                word: "뿌듯함", 
+                description: "잘해낸 일에 대해\n자랑스럽고 만족스러운 감정", 
+                emoji: "😎", 
+                category: "복합감정", 
+                difficulty: 3
+            }
+        ];
+
+        let currentIndex = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let isFlipped = false;
+        let completedCards = new Set();
+
+        // DOM 요소들
+        let elements = {};
+
+        function initApp() {
+            // DOM 요소들을 미리 가져오기
+            elements = {
+                flashcard: document.getElementById('flashcard'),
+                emotionWord: document.getElementById('emotionWord'),
+                emotionDescription: document.getElementById('emotionDescription'),
+                emotionEmoji: document.getElementById('emotionEmoji'),
+                categoryBadge: document.getElementById('categoryBadge'),
+                wordCount: document.getElementById('wordCount'),
+                difficultyIcon: document.getElementById('difficultyIcon'),
+                progressFill: document.getElementById('progressFill'),
+                progressText: document.getElementById('progressText'),
+                correctCount: document.getElementById('correctCount'),
+                wrongCount: document.getElementById('wrongCount'),
+                accuracy: document.getElementById('accuracy'),
+                completionModal: document.getElementById('completionModal'),
+                finalStats: document.getElementById('finalStats'),
+                soundBtn: document.getElementById('soundBtn'),
+                correctBtn: document.getElementById('correctBtn'),
+                wrongBtn: document.getElementById('wrongBtn'),
+                nextBtn: document.getElementById('nextBtn'),
+                resetBtn: document.getElementById('resetBtn'),
+                modalResetBtn: document.getElementById('modalResetBtn')
+            };
+
+            showCurrentCard();
+            updateProgress();
+            setupEventListeners();
+        }
+
+        function setupEventListeners() {
+            // 카드 클릭 이벤트
+            elements.flashcard.addEventListener('click', (e) => {
+                if (!e.target.classList.contains('sound-btn')) {
+                    flipCard();
+                }
+            });
+
+            // 버튼 이벤트들
+            elements.soundBtn.addEventListener('click', speakEmotion);
+            elements.correctBtn.addEventListener('click', markCorrect);
+            elements.wrongBtn.addEventListener('click', markWrong);
+            elements.nextBtn.addEventListener('click', nextCard);
+            elements.resetBtn.addEventListener('click', resetApp);
+            elements.modalResetBtn.addEventListener('click', resetApp);
+
+            // 키보드 단축키
+            document.addEventListener('keydown', function(e) {
+                switch(e.key) {
+                    case ' ':
+                    case 'Enter':
+                        e.preventDefault();
+                        flipCard();
+                        break;
+                    case '1':
+                        markCorrect();
+                        break;
+                    case '2':
+                        markWrong();
+                        break;
+                    case 'n':
+                    case 'N':
+                        nextCard();
+                        break;
+                    case 's':
+                    case 'S':
+                        speakEmotion();
+                        break;
+                }
+            });
+        }
+
+        function showCurrentCard() {
+            const card = emotionCards[currentIndex];
+            elements.emotionWord.textContent = card.word;
+            elements.emotionDescription.textContent = card.description;
+            elements.emotionEmoji.textContent = card.emoji;
+            elements.categoryBadge.textContent = card.category;
+            elements.wordCount.textContent = `단어 ${currentIndex + 1}`;
+            
+            // 난이도 표시
+            elements.difficultyIcon.textContent = '⭐'.repeat(card.difficulty);
+            
+            // 카드를 앞면으로 되돌리기
+            elements.flashcard.classList.remove('flipped');
+            isFlipped = false;
+        }
+
+        function flipCard() {
+            elements.flashcard.classList.toggle('flipped');
+            isFlipped = !isFlipped;
+        }
+
+        function markCorrect() {
+            if (!completedCards.has(currentIndex)) {
+                correctCount++;
+                completedCards.add(currentIndex);
+                elements.correctCount.textContent = correctCount;
+                updateProgress();
+                
+                if (completedCards.size === emotionCards.length) {
+                    setTimeout(() => showCompletionModal(), 500);
+                    return;
+                }
+            }
+            nextCard();
+        }
+
+        function markWrong() {
+            wrongCount++;
+            elements.wrongCount.textContent = wrongCount;
+            updateProgress();
+            nextCard();
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % emotionCards.length;
+            setTimeout(() => {
+                showCurrentCard();
+            }, 300);
+        }
+
+        function updateProgress() {
+            const progress = (completedCards.size / emotionCards.length) * 100;
+            elements.progressFill.style.width = progress + '%';
+            elements.progressText.innerHTML = 
+                `${completedCards.size} / ${emotionCards.length} 정서카드 학습완료 <span class="word-count">단어 ${currentIndex + 1}</span>`;
+            
+            const total = correctCount + wrongCount;
+            const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+            elements.accuracy.textContent = accuracy + '%';
+        }
+
+        function resetApp() {
+            currentIndex = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            completedCards.clear();
+            
+            elements.correctCount.textContent = '0';
+            elements.wrongCount.textContent = '0';
+            elements.completionModal.style.display = 'none';
+            
+            showCurrentCard();
+            updateProgress();
+        }
+
+        function showCompletionModal() {
+            const total = correctCount + wrongCount;
+            const accuracy = Math.round((correctCount / total) * 100);
+            
+            elements.finalStats.innerHTML = 
+                `📊 학습 결과<br>총 ${total}번 학습 • 표현가능: ${correctCount}개<br>표현율: ${accuracy}%`;
+            
+            elements.completionModal.style.display = 'block';
+        }
+
+        function speakEmotion() {
+            const word = emotionCards[currentIndex].word;
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(word);
+                utterance.lang = 'ko-KR';
+                utterance.rate = 0.8;
+                utterance.pitch = 1.0;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        // 앱 초기화
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
